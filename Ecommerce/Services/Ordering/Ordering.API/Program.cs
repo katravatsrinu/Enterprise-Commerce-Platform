@@ -5,12 +5,20 @@ using Ordering.Infrastructure.Extensions;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+
 builder.Services.AddEndpointsApiExplorer();
+
 builder.Services.AddSwaggerGen();
 
+// Application services
 builder.Services.AddApplicationServices();
 
+// Infrastructure services
 builder.Services.AddInfrastructureServices(
+    builder.Configuration);
+
+// RabbitMQ and MassTransit
+builder.Services.AddMessagingServices(
     builder.Configuration);
 
 var app = builder.Build();

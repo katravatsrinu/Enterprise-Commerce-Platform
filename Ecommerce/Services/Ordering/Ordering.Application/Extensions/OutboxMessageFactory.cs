@@ -1,5 +1,6 @@
-﻿using Ordering.Core.Entities;
-using Ordering.Infrastructure.Constants;
+﻿using EventBus.Messages.Events;
+using Ordering.Application.Constants;
+using Ordering.Core.Entities;
 using System.Text.Json;
 
 namespace Ordering.Application.Extensions
@@ -8,10 +9,19 @@ namespace Ordering.Application.Extensions
     {
         public static OutboxMessage CreateOrderCreated(Order order)
         {
+            var integrationEvent = new OrderCreatedEvent
+            {
+                OrderId = order.Id,
+                UserName = order.UserName,
+                TotalPrice = order.TotalPrice,
+                OrderDate = order.OrderDate,
+                Status = order.Status.ToString()
+            };
+
             return new OutboxMessage
             {
                 Type = OutboxMessageTypes.OrderCreated,
-                Content = JsonSerializer.Serialize(order),
+                Content = JsonSerializer.Serialize(integrationEvent),
                 CreatedAt = DateTime.UtcNow
             };
         }
@@ -31,7 +41,10 @@ namespace Ordering.Application.Extensions
             return new OutboxMessage
             {
                 Type = OutboxMessageTypes.OrderDeleted,
-                Content = JsonSerializer.Serialize(new { OrderId = orderId }),
+                Content = JsonSerializer.Serialize(new
+                {
+                    OrderId = orderId
+                }),
                 CreatedAt = DateTime.UtcNow
             };
         }

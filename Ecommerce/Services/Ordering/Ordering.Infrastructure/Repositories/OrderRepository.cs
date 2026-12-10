@@ -2,6 +2,8 @@
 using Ordering.Core.Entities;
 using Ordering.Core.Repositories;
 using Ordering.Infrastructure.Data;
+using EventBus.Messages.Events;
+using System.Text.Json;
 
 namespace Ordering.Infrastructure.Repositories
 {
@@ -64,19 +66,23 @@ namespace Ordering.Infrastructure.Repositories
             try
             {
                 _context.Orders.Add(order);
+
                 await _context.SaveChangesAsync();
 
+                var integrationEvent =
+                    JsonSerializer.Deserialize<OrderCreatedEvent>(
+                        outboxMessage.Content)
+                    ?? throw new InvalidOperationException(
+                        "Invalid OrderCreatedEvent content.");
+
+                // Set the database-generated order ID
+                integrationEvent.OrderId = order.Id;
+
                 outboxMessage.Content =
-                    System.Text.Json.JsonSerializer.Serialize(new
-                    {
-                        order.Id,
-                        order.UserName,
-                        order.TotalPrice,
-                        order.OrderDate,
-                        Status = order.Status.ToString()
-                    });
+                    JsonSerializer.Serialize(integrationEvent);
 
                 _context.OutboxMessages.Add(outboxMessage);
+
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
@@ -86,6 +92,7 @@ namespace Ordering.Infrastructure.Repositories
             catch
             {
                 await transaction.RollbackAsync();
+
                 throw;
             }
         }
