@@ -21,4 +21,10 @@
     <Project Path="Services/Ordering/Ordering.Core/Ordering.Core.csproj" Id="c5204863-6657-4061-8eac-6521d20615c6" />
     <Project Path="Services/Ordering/Ordering.Infrastructure/Ordering.Infrastructure.csproj" Id="10ccc956-bee7-4511-b015-7ce408498ec3" />
   </Folder>
+  <Folder Name="/Services/Payment/">
+    <Project Path="Services/Payment/Payment.API/Payment.API.csproj" Id="2fc343a6-8bfb-4ca8-80b7-947ec07680f5" />
+    <Project Path="Services/Payment/Payment.Application/Payment.Application.csproj" Id="75d1b695-5b8b-463d-9695-9898acbc4404" />
+    <Project Path="Services/Payment/Payment.Core/Payment.Core.csproj" Id="4608bab0-a42d-42a3-adf2-9fe7fce1699a" />
+    <Project Path="Services/Payment/Payment.Infrastructure/Payment.Infrastructure.csproj" Id="8e1e194b-f7a0-4b10-bb33-05a02c01ae29" />
+  </Folder>
 </Solution>
