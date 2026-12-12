@@ -18,8 +18,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Behaviour\" />
-    <Folder Include="Handlers\" />
     <Folder Include="Exceptions\" />
   </ItemGroup>
 
