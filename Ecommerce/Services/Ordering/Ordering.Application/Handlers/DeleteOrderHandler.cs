@@ -9,7 +9,8 @@ namespace Ordering.Application.Handlers
     {
         private readonly IOrderRepository _orderRepository;
 
-        public DeleteOrderHandler(IOrderRepository orderRepository)
+        public DeleteOrderHandler(
+            IOrderRepository orderRepository)
         {
             _orderRepository = orderRepository;
         }
@@ -18,7 +19,16 @@ namespace Ordering.Application.Handlers
             DeleteOrderCommand request,
             CancellationToken cancellationToken)
         {
-            return await _orderRepository.DeleteOrder(request.Id);
+            // The repository protects persisted orders
+            // from physical deletion.
+            //
+            // Existing order:
+            // Throws OrderWorkflowException.
+            //
+            // Non-existing order:
+            // Returns false.
+            return await _orderRepository
+                .DeleteOrder(request.Id);
         }
     }
 }

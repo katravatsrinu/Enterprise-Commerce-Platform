@@ -1,3 +1,4 @@
+using Ordering.API.Exceptions;
 using Ordering.Application.Extensions;
 using Ordering.Infrastructure.Data;
 using Ordering.Infrastructure.Extensions;
@@ -10,26 +11,37 @@ builder.Services.AddEndpointsApiExplorer();
 
 builder.Services.AddSwaggerGen();
 
-// Application services
+// Register centralized exception handling.
+builder.Services.AddProblemDetails();
+
+builder.Services.AddExceptionHandler<OrderExceptionHandler>();
+
+// Register MediatR, handlers and validators.
 builder.Services.AddApplicationServices();
 
-// Infrastructure services
+// Register EF Core and repositories.
 builder.Services.AddInfrastructureServices(
     builder.Configuration);
 
-// RabbitMQ and MassTransit
+// Register RabbitMQ consumers and Outbox Dispatcher.
 builder.Services.AddMessagingServices(
     builder.Configuration);
 
 var app = builder.Build();
 
+// Convert application exceptions into HTTP responses.
+app.UseExceptionHandler();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI();
-}
 
-await app.Services.MigrateDatabaseAsync<OrderContext>();
+    app.UseSwaggerUI();
+
+    // Automatically apply migrations during local development.
+    await app.Services
+        .MigrateDatabaseAsync<OrderContext>();
+}
 
 app.UseHttpsRedirection();
 

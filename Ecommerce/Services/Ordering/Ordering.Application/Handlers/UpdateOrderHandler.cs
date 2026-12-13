@@ -1,7 +1,9 @@
 ﻿using MediatR;
 using Ordering.Application.Commands;
 using Ordering.Application.DTOs;
+using Ordering.Application.Exceptions;
 using Ordering.Core.Entities;
+using Ordering.Core.Exceptions;
 using Ordering.Core.Repositories;
 
 namespace Ordering.Application.Handlers
@@ -11,7 +13,8 @@ namespace Ordering.Application.Handlers
     {
         private readonly IOrderRepository _orderRepository;
 
-        public UpdateOrderHandler(IOrderRepository orderRepository)
+        public UpdateOrderHandler(
+            IOrderRepository orderRepository)
         {
             _orderRepository = orderRepository;
         }
@@ -20,31 +23,57 @@ namespace Ordering.Application.Handlers
             UpdateOrderCommand request,
             CancellationToken cancellationToken)
         {
-            var order = await _orderRepository.GetOrderById(request.Id);
+            // Retrieve the existing order.
+            var existingOrder = await _orderRepository
+                .GetOrderById(request.Id);
 
-            if (order == null)
-                throw new ApplicationException("Order not found");
-
-            order.UserName = request.UserName;
-            order.TotalPrice = request.TotalPrice;
-
-            if (Enum.TryParse<OrderStatus>(
-                request.Status,
-                true,
-                out var status))
+            if (existingOrder == null)
             {
-                order.Status = status;
+                throw new OrderNotFoundException(request.Id);
             }
 
-            await _orderRepository.UpdateOrder(order);
+            // Convert the requested status into our enum.
+            // IsDefined prevents undefined numeric values.
+            if (!Enum.TryParse<OrderStatus>(
+                    request.Status,
+                    true,
+                    out var newStatus) ||
+                !Enum.IsDefined(newStatus))
+            {
+                throw new OrderWorkflowException(
+                    $"Invalid order status: {request.Status}.");
+            }
 
+            // Create a separate entity containing the
+            // requested values instead of modifying the
+            // currently tracked entity directly.
+            var requestedOrder = new Order
+            {
+                Id = existingOrder.Id,
+                UserName = request.UserName,
+                TotalPrice = request.TotalPrice,
+                OrderDate = existingOrder.OrderDate,
+                Status = newStatus
+            };
+
+            // The repository validates the workflow and
+            // performs the conditional database update.
+            var updated = await _orderRepository
+                .UpdateOrder(requestedOrder);
+
+            if (!updated)
+            {
+                throw new OrderNotFoundException(request.Id);
+            }
+
+            // Return the successfully accepted order state.
             return new OrderingDto
             {
-                Id = order.Id,
-                UserName = order.UserName,
-                TotalPrice = order.TotalPrice,
-                OrderDate = order.OrderDate,
-                Status = order.Status.ToString()
+                Id = requestedOrder.Id,
+                UserName = requestedOrder.UserName,
+                TotalPrice = requestedOrder.TotalPrice,
+                OrderDate = requestedOrder.OrderDate,
+                Status = requestedOrder.Status.ToString()
             };
         }
     }

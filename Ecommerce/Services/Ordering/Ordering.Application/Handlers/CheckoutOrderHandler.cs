@@ -1,6 +1,7 @@
 ﻿using MediatR;
 using Ordering.Application.Commands;
 using Ordering.Application.DTOs;
+using Ordering.Application.Extensions;
 using Ordering.Core.Entities;
 using Ordering.Core.Repositories;
 
@@ -20,6 +21,7 @@ namespace Ordering.Application.Handlers
             CheckoutOrderCommand request,
             CancellationToken cancellationToken)
         {
+            // Create a new order with Pending status.
             var order = new Order
             {
                 UserName = request.UserName,
@@ -28,8 +30,17 @@ namespace Ordering.Application.Handlers
                 Status = OrderStatus.Pending
             };
 
-            var createdOrder = await _orderRepository.CreateOrder(order);
+            // Create the OrderCreated integration event
+            // and serialize it into an OutboxMessage.
+            var outboxMessage =
+                OutboxMessageFactory.CreateOrderCreated(order);
 
+            // Save both the order and outbox message
+            // within the same database transaction.
+            var createdOrder = await _orderRepository
+                .CreateOrderWithOutbox(order, outboxMessage);
+
+            // Return the newly created order.
             return new OrderingDto
             {
                 Id = createdOrder.Id,
